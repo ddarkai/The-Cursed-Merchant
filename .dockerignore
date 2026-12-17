@@ -1,0 +1,19 @@
+# Git repository information
+.git
+.github
+
+# Locally compiled files
+merchant
+*.exe
+*.o
+*.out
+
+# Editor settings
+.vscode
+
+# Python cache
+__pycache__
+*.pyc
+
+# Documentation
+README.md
