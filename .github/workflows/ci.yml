@@ -1,0 +1,70 @@
+name: Merchant C and Docker Tests
+
+# Run automatically when code is pushed or a pull request is created
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# Allow the workflow to read the repository
+permissions:
+  contents: read
+
+jobs:
+  merchant-tests:
+
+    # Use a GitHub-hosted Ubuntu machine
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 10
+
+    steps:
+
+      # Download the repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Display compiler information
+      - name: Check GCC installation
+        run: gcc --version
+
+      # Compile the C program
+      - name: Compile Merchant
+        run: gcc -std=c17 -Wall -Wextra -Werror merchant.c -o merchant
+
+      # Run internal C tests
+      - name: Run C unit tests
+        run: ./merchant --test
+
+      # Run automated Bash tests
+      - name: Run Bash tests
+        run: bash test.sh
+
+      # Build our Docker image
+      - name: Build Docker image
+        run: docker build -t cursed-merchant:1.0 .
+
+      # Verify tests inside the finished container
+      - name: Run Docker unit tests
+        run: docker run --rm cursed-merchant:1.0 --test
+
+      # Verify a normal calculation
+      - name: Verify default calculation
+        run: |
+          result=$(docker run --rm cursed-merchant:1.0)
+          echo "$result"
+          grep -Fq "Draw with charm: 50.90" <<< "$result"
+
+      # Verify the fourth round calculation
+      - name: Verify Round 4 calculation
+        run: |
+          result=$(docker run --rm cursed-merchant:1.0 40 60 170 250 80 15)
+          echo "$result"
+          grep -Fq "Draw with charm: 236.40" <<< "$result"
+
+      # Verify the final round calculation
+      - name: Verify Round 5 calculation
+        run: |
+          result=$(docker run --rm cursed-merchant:1.0 15 85 420 1500 80 15)
+          echo "$result"
+          grep -Fq "Draw with charm: 561.15" <<< "$result"
