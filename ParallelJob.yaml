@@ -1,0 +1,40 @@
+# Run three independent merchant calculations
+apiVersion: batch/v1
+kind: Job
+
+metadata:
+  name: merchant-parallel
+
+spec:
+  # Require three successful executions
+  completions: 3
+
+  # Allow three Pods to execute simultaneously
+  parallelism: 3
+
+  # Limit retries after failed executions
+  backoffLimit: 2
+
+  template:
+    spec:
+      containers:
+        - name: merchant
+
+          # Use our existing Docker image
+          image: cursed-merchant:1.0
+          imagePullPolicy: Never
+
+          # Calculate the risk of Round 4
+          args: ["40", "60", "170", "250", "80", "15"]
+
+          # Resource requirements for each container
+          resources:
+            requests:
+              memory: "16Mi"
+              cpu: "10m"
+            limits:
+              memory: "64Mi"
+              cpu: "100m"
+
+      # Allow the Job to manage failed attempts
+      restartPolicy: Never
