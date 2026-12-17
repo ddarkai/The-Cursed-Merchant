@@ -1,69 +1,172 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
-void calculatorMode(void) {
+// Read a whole number from a command argument or the keyboard
+int readNumber(const char *text, const char *prompt) {
 
-    // Merchant's deck
-    int goldCards = 7;
-    int cursedCards = 3;
+    char line[64];
 
-    // Player's gold and merchant's offer
-    double currentGold = 50;
-    double reward = 20;
+    // Ask the user for input if no argument was provided
+    if (text == NULL) {
 
-    // Magical charm
-    double protection = 40;
-    double charmPrice = 5;
+        printf("%s", prompt);
+        fflush(stdout);
 
-    // Calculate probabilities
-    int totalCards = goldCards + cursedCards;
+        if (!fgets(line, sizeof line, stdin)) {
+            return -1;
+        }
 
-    double winChance = (double)goldCards / totalCards;
-    double loseChance = (double)cursedCards / totalCards;
+        // Reject inputs that are too long
+        if (!strchr(line, '\n') && !feof(stdin)) {
+            return -1;
+        }
 
-    // Option 1: Walk away with gold
-    double walkAway = currentGold;
+        // Remove the newline from keyboard input
+        line[strcspn(line, "\r\n")] = '\0';
 
-    // Option 2: Draw card without protection
-    double normalDraw = winChance * (currentGold + reward);
-
-    // Option 3: Purchase a magical charm and draw
-    double remainingGold = currentGold - charmPrice;
-
-    double protectedGold = remainingGold * (protection / 100);
-
-    double charmDraw = winChance * (remainingGold + reward)
-                     + loseChance * protectedGold;
-
-    // Display results
-    printf("===== THE CURSED MERCHANT =====\n\n");
-
-    printf("Winning chance: %.2f%%\n", winChance * 100);
-    printf("Losing chance: %.2f%%\n\n", loseChance * 100);
-
-    printf("Expected gold:\n");
-    printf("Walk away: %.2f\n", walkAway);
-    printf("Draw normally: %.2f\n", normalDraw);
-    printf("Buy charm and draw: %.2f\n\n", charmDraw);
-
-    // Determine the best decision
-    if (walkAway >= normalDraw && walkAway >= charmDraw) {
-        printf("Recommendation: Walk away!\n");
+        text = line;
     }
-    else if (normalDraw >= charmDraw) {
-        printf("Recommendation: Draw without protection!\n");
+
+    // Only accept digits
+    if (*text == '\0' ||
+        strspn(text, "0123456789") != strlen(text)) {
+
+        return -1;
+    }
+
+    // Convert text into a whole number
+    long value = strtol(text, NULL, 10);
+
+    // Prevent excessively large inputs
+    if (value > 1000000) {
+        return -1;
+    }
+
+    return (int)value;
+}
+
+// Calculate probabilities and compare the available decisions
+void showAdvice(int goldCards, int cursedCards,
+                double gold, double reward,
+                int protection, double price,
+                int available) {
+
+    // Calculate winning and losing probabilities
+    double win = (double)goldCards / (goldCards + cursedCards);
+
+    double lose = (double)cursedCards / (goldCards + cursedCards);
+
+    // Expected gold without protection
+    double normal = win * (gold + reward);
+
+    // Check whether the player can purchase a charm
+    int canBuy = available && gold >= price;
+
+    double charm = 0;
+
+    // Display probabilities
+    printf("Winning chance: %.2f%%\n", win * 100);
+    printf("Losing chance: %.2f%%\n", lose * 100);
+
+    // Display expected outcomes
+    printf("\nExpected gold:\n");
+    printf("Walk away: %.2f\n", gold);
+    printf("Draw normally: %.2f\n", normal);
+
+    // Calculate protected draw if the charm is available
+    if (canBuy) {
+
+        double remaining = gold - price;
+
+        double saved = remaining * protection / 100.0;
+
+        charm = win * (remaining + reward) + lose * saved;
+
+        printf("Draw with charm: %.2f\n", charm);
+
+        printf("Charm price: %.2f | Protection: %d%%\n",
+               price, protection);
     }
     else {
-        printf("Recommendation: Buy the charm and draw!\n");
+
+        printf("Charm unavailable.\n");
+    }
+
+    // Recommend the best immediate decision
+    if (canBuy && charm > normal && charm > gold) {
+
+        puts("Advice: Use your magical charm!");
+    }
+    else if (normal > gold) {
+
+        puts("Advice: Draw normally!");
+    }
+    else {
+
+        puts("Advice: Walk away!");
     }
 }
 
+// Calculator mode supports keyboard input and command-line arguments
+int calculatorMode(char **args) {
+
+    // Questions displayed to the user
+    const char *prompts[6] = {
+        "Gold cards: ",
+        "Cursed cards: ",
+        "Current gold: ",
+        "Reward: ",
+        "Protection (0-100): ",
+        "Charm price: "
+    };
+
+    // Store the six input values
+    int values[6];
+
+    for (int i = 0; i < 6; i++) {
+
+        // Use an argument if provided, otherwise request input
+        const char *text = args ? args[i] : NULL;
+
+        values[i] = readNumber(text, prompts[i]);
+
+        // Validate numbers and protection percentage
+        if (values[i] < 0 || (i == 4 && values[i] > 100)) {
+
+            fprintf(stderr,
+                    "Invalid %suse 0 to %d, whole numbers only.\n",
+                    prompts[i], i == 4 ? 100 : 1000000);
+
+            return 1;
+        }
+    }
+
+    // Prevent division by zero
+    if (values[0] + values[1] == 0) {
+
+        fprintf(stderr, "The deck needs at least one card.\n");
+
+        return 1;
+    }
+
+    // Perform the calculation
+    showAdvice(values[0], values[1],
+               values[2], values[3],
+               values[4], values[5], 1);
+
+    return 0;
+}
+
+// Interactive five-round merchant mode
 void merchantMode(void) {
 
     // Merchant's five rounds
     int goldCards[5] = {100, 85, 65, 40, 15};
+
     int cursedCards[5] = {0, 15, 35, 60, 85};
+
     double rewards[5] = {10, 30, 80, 250, 1500};
 
     // Merchant dialogue for each round
@@ -76,215 +179,174 @@ void merchantMode(void) {
     };
 
     // Player information
-    double currentGold = 50;
+    double gold = 50;
 
     // Magical charm information
-    double charmPrice = 15;
-    double protection = 80;
-    int charmAvailable = 1;
-
-    printf("\n===== THE CURSED MERCHANT =====\n\n");
+    double price = 15;
+    int protection = 80;
+    int available = 1;
 
     // Progress through all five rounds
     for (int i = 0; i < 5; i++) {
 
-        // Calculate probabilities
-        int totalCards = goldCards[i] + cursedCards[i];
-
-        double winChance = (double)goldCards[i] / totalCards;
-        double loseChance = (double)cursedCards[i] / totalCards;
-
-        // Calculate expected gold for this round
-        double normalDraw = winChance * (currentGold + rewards[i]);
-
-        double remainingGold = currentGold - charmPrice;
-
-        double protectedGold = remainingGold * (protection / 100);
-
-        double charmDraw = winChance * (remainingGold + rewards[i])
-                         + loseChance * protectedGold;
-
         // Display round information
-        printf("----- ROUND %d -----\n", i + 1);
+        printf("\n----- ROUND %d -----\n", i + 1);
+
         printf("Merchant: \"%s\"\n\n", dialogues[i]);
 
-        printf("Current gold: %.2f\n", currentGold);
-        printf("Reward: %.2f\n", rewards[i]);
+        printf("Current gold: %.2f | Reward: %.2f\n",
+               gold, rewards[i]);
 
-        printf("Winning chance: %.2f%%\n", winChance * 100);
-        printf("Losing chance: %.2f%%\n", loseChance * 100);
+        // Calculate expected gold using our shared function
+        showAdvice(goldCards[i], cursedCards[i],
+                   gold, rewards[i],
+                   protection, price, available);
 
-        // Display expected outcomes
-        printf("\nExpected Gold:\n");
-        printf("Walk away: %.2f\n", currentGold);
-        printf("Draw normally: %.2f\n", normalDraw);
+        // Check whether a charm can be purchased
+        int canBuy = available && gold >= price;
 
-        if (charmAvailable == 1 && currentGold >= charmPrice) {
-
-            printf("Draw with charm: %.2f\n", charmDraw);
-
-            printf("\nCharm price: %.2f\n", charmPrice);
-            printf("Protection: %.2f%%\n", protection);
-        }
-        else {
-            printf("Charm unavailable.\n");
-        }
-
-        // Recommend the best immediate decision
-        if (charmAvailable == 1 && currentGold >= charmPrice
-            && charmDraw > normalDraw && charmDraw > currentGold) {
-
-            printf("\nAdvice: Use your magical charm!\n");
-        }
-        else if (normalDraw > currentGold) {
-
-            printf("\nAdvice: Draw normally!\n");
-        }
-        else {
-
-            printf("\nAdvice: Walk away!\n");
-        }
-
-        // Ask the player to make a decision
         int decision;
 
+        // Ask the player for a valid decision
         while (1) {
 
-            printf("\n1. Draw a card\n");
+            puts("\n1. Draw a card");
 
-            if (charmAvailable == 1 && currentGold >= charmPrice) {
-                printf("2. Buy charm and draw\n");
+            if (canBuy) {
+                puts("2. Buy charm and draw");
             }
 
-            printf("3. Walk away\n");
+            puts("3. Walk away");
 
-            printf("\nYour decision: ");
+            decision = readNumber(NULL, "Your decision: ");
 
-            // Check for invalid input
-            if (scanf("%d", &decision) != 1) {
-                printf("Invalid input!\n");
+            if (feof(stdin) || ferror(stdin)) {
                 return;
             }
 
-            // Accept normal draw or walking away
-            if (decision == 1 || decision == 3) {
+            if (decision == 1 || decision == 3 ||
+                (decision == 2 && canBuy)) {
+
                 break;
             }
 
-            // Only allow an available and affordable charm
-            if (decision == 2 && charmAvailable == 1
-                && currentGold >= charmPrice) {
-                break;
-            }
-
-            printf("Invalid choice. Try again.\n");
+            puts("Invalid choice. Try again.");
         }
 
         // Player chooses to leave
         if (decision == 3) {
 
-            printf("\nMerchant: \"Leaving already? Didn't take you for a coward.\"\n");
-            printf("You escaped with %.2f gold!\n", currentGold);
+            puts("Merchant: \"Leaving already? Didn't take you for a coward.\"");
+
+            printf("You escaped with %.2f gold!\n", gold);
 
             return;
         }
 
-        // Track whether this round is protected
-        int charmActive = 0;
+        // Protection only lasts for the current draw
+        int active = (decision == 2);
 
         // Purchase and activate the magical charm
-        if (decision == 2) {
+        if (active) {
 
-            currentGold -= charmPrice;
+            gold -= price;
 
-            charmAvailable = 0;
-            charmActive = 1;
+            available = 0;
 
-            printf("\nYou purchased the magical charm!\n");
-            printf("Remaining gold: %.2f\n", currentGold);
+            printf("Charm purchased. Remaining gold: %.2f\n", gold);
         }
 
         // Draw a random card
-        int draw = rand() % totalCards;
+        int draw = rand() % (goldCards[i] + cursedCards[i]);
 
         if (draw < goldCards[i]) {
 
             // Golden card
-            currentGold += rewards[i];
+            gold += rewards[i];
 
-            printf("\nYou drew a GOLDEN CARD!\n");
-            printf("You won %.2f gold!\n", rewards[i]);
-            printf("Total gold: %.2f\n", currentGold);
+            puts("You drew a GOLDEN CARD!");
+
+            printf("You won %.2f gold! Total gold: %.2f\n",
+                   rewards[i], gold);
         }
         else {
 
             // Cursed card
-            printf("\nYou drew a CURSED CARD!\n");
+            puts("You drew a CURSED CARD!");
 
-            if (charmActive == 1) {
+            if (active) {
 
-                currentGold = currentGold * (protection / 100);
+                gold = gold * protection / 100.0;
 
-                printf("Your magical charm protected you!\n");
+                puts("Your magical charm protected you!");
             }
             else {
 
-                currentGold = 0;
+                gold = 0;
 
-                printf("You lost everything!\n");
+                puts("You lost everything!");
             }
 
-            printf("Merchant: \"A pleasure doing business with you.\"\n");
+            puts("Merchant: \"A pleasure doing business with you.\"");
 
-            printf("Final gold: %.2f\n", currentGold);
+            printf("Final gold: %.2f\n", gold);
 
             return;
         }
-
-        printf("\n");
-
-    } // End of the five-round loop
+    }
 
     // Victory after completing all five rounds
-    printf("\n===== VICTORY =====\n");
+    puts("\n===== VICTORY =====");
 
-    printf("Merchant: \"Impossible... Nobody wins five times!\"\n");
+    puts("Merchant: \"Impossible... Nobody wins five times!\"");
 
-    printf("You escaped with %.2f gold!\n", currentGold);
+    printf("You escaped with %.2f gold!\n", gold);
 }
 
-int main(void) {
+// Main program
+int main(int argc, char *argv[]) {
 
-    // Initialize random number generation
-    srand((unsigned int)time(NULL));
+    // Six arguments were supplied
+    if (argc == 7) {
 
-    int choice;
+        return calculatorMode(argv + 1);
+    }
 
-    // Main menu
-    printf("===== THE CURSED MERCHANT =====\n\n");
+    // Reject an incorrect number of arguments
+    if (argc != 1) {
 
-    printf("1. Calculator Mode\n");
-    printf("2. Merchant Mode\n\n");
+        fprintf(stderr,
+                "Usage: %s goldCards cursedCards gold reward protection price\n",
+                argv[0]);
 
-    printf("Choose a mode: ");
-
-    // Validate menu input
-    if (scanf("%d", &choice) != 1) {
-        printf("Invalid input!\n");
         return 1;
     }
 
-    // Launch selected mode
+    // Display the interactive menu
+    puts("===== THE CURSED MERCHANT =====");
+    puts("1. Calculator Mode");
+    puts("2. Merchant Mode");
+
+    int choice = readNumber(NULL, "Choose a mode: ");
+
+    // Launch calculator mode
     if (choice == 1) {
-        calculatorMode();
-    }
-    else if (choice == 2) {
-        merchantMode();
-    }
-    else {
-        printf("Invalid choice!\n");
-        return 1;
+
+        return calculatorMode(NULL);
     }
 
-    return 0;
+    // Launch merchant mode
+    if (choice == 2) {
+
+        srand((unsigned int)time(NULL));
+
+        merchantMode();
+
+        return 0;
+    }
+
+    // Invalid menu selection
+    fprintf(stderr, "Invalid mode.\n");
+
+    return 1;
 }
