@@ -1,210 +1,104 @@
-Cursed Merchant
+# The Cursed Merchant
 
-An interactive tool for analysing probability and risk.
-Players engage with a merchant who provides progressively more risky
-card selection options. Both the prize for successful selections and
+Should you draw another card or leave with your gold? The C calculator compares the expected gold from walking away, drawing normally and buying a protective charm. Merchant Mode lets you play through five rounds.
 
-risk of losing gold grows over successive game rounds.
+![The Cursed Merchant website](image.png)
 
-This project implements mathematical analysis, along with
+## Run locally
 
-containerisation, orchestration, automated testing and CI.
-## Features
-5 rounds – escalating level of challenge and prizes.
-Randomly selected ‘golden’ and ‘cursed’ cards.
-One-off ‘spell’ which can protect 80% of players’ gold.
-Analysis of expected gold values to assist players’ choices.
-Personalised probability analysis tool.
-Animated web interface with audio.
-Game play
-Players begin with 50 units of gold. They can buy a spell (for 15
-gold) which can be used just once.
-RoundWinning %Curse %Prize
-———————– ———————– —————–
-The Gift 100% 0% 10
-The Temptation 85% 15% 30
-The Bargain 65% 35% 80
-The Greed 40% 60% 250
-The Final Curse 15% 85% 1500
-Players can choose to either select cards, buy the spell or exit.
-Maths Analysis
-Three choices are analysed by the maths analysis tool to determine
-which option provides players with the greatest expected amount of
-gold for each round.
-Winning probability = number of gold cards / total number of cards
-Normal card selection = winning probability x (current gold + prize)
-Gold left after spell purchase = current gold – spell cost
-Protected card selection = winning probability x (gold left + prize)
-+ losing probability x gold left x spell protection (%)/100
-The best choice (highest expected gold) is suggested to players.
-Technologies
-TechnologyFunction
-———————– ————————————————————————
+From Ubuntu (WSL 2), use Git, GCC, Bash, Python 3 and curl. The container examples use Docker Desktop with Linux containers. The Kubernetes examples also need kubectl and a running local cluster.
 
-C Maths analysis and game functionality
-HTML, CSS, JS Web interface
-
-Python Interface between web site and Docker
-Docker Application containerisation – allows applications to be run
-consistently across different machines
-Kubernetes Manages and schedules containers
-Bash Automate testing of apps
-Git/GitHub Store and manage code
-GitHub Actions Continuously analyses code changes – performs automatic
-checks for issues
-## Installation
-Ubuntu (via WSL 2) was used to develop this project.
-Software required includes: GCC, Git, Bash, Python 3, curl,
-Docker, Kubernetes and kubectl.
 ```bash
-
 git clone https://github.com/ddarkai/The-Cursed-Merchant.git
 cd The-Cursed-Merchant
-```
-Running the C software
-Choose between Calculator and Merchant modes.
-Note – the maths analysis tool can also take six command line
-parameters (in this order).
-```bash
-gcc -std=c17 -Wall -Wextra merchant.c -o merchant
+gcc -std=c17 -Wall -Wextra -Werror merchant.c -o merchant
 ./merchant
 ```
-For example:
-```text
-Gold cards | Cursed cards | Current gold | Reward | Protection | Charm price
-```
-Expected outputs:
+
+Choose 1 for the calculator or 2 for the game. To skip the menu, pass six whole numbers in order — gold cards, cursed cards, current gold, reward, protection percentage and charm price.
+
 ```bash
 ./merchant 7 3 50 20 40 5
 ```
-Docker
-A docker container provides a self-contained environment in which
-applications can be run. Docker creates an ‘image’ comprising both
-an application and any supporting software required to run it –
-ensuring that applications can be reliably run on suitable machines.
-A multi-stage build approach is used in the Dockerfile. Firstly, the
-C application is compiled and tested. Secondly, the compiled C
-application is placed in a reduced size Debian container along with
-a non-privileged user account.
-To create a Docker image:
-```text
-Winning chance: 70.00%
-Losing chance: 30.00%
-Expected gold:
-Walk away: 50.00
-Draw normally: 49.00
-Draw with charm: 50.90
-Advice: Use your magical charm!
-```
-To run the maths analysis tool:
+
+With a 70% chance of winning, drawing normally averages 49 gold. Buying the charm leaves 45 gold. A win pays 65 and a curse leaves 18, so the protected draw averages **0.7 × 65 + 0.3 × 18 = 50.90**. Walking away guarantees 50. Advice compares the current draw only.
+
+In Merchant Mode you start with 50 gold. The charm costs 15, protects 80% of your remaining gold and lasts one draw. A curse ends the run.
+
+| Round | Win | Curse | Reward |
+|---|---:|---:|---:|
+| The Gift | 100% | 0% | 10 |
+| The Temptation | 85% | 15% | 30 |
+| The Bargain | 65% | 35% | 80 |
+| The Greed | 40% | 60% | 250 |
+| The Final Curse | 15% | 85% | 1,500 |
+
+## Docker
+
+Docker packages the executable and its runtime libraries into an image. A container runs an isolated instance of that image. The Dockerfile compiles and tests the C code in a GCC build stage, then copies the executable into a smaller Debian image and runs it as an unprivileged user.
+
 ```bash
 docker build -t cursed-merchant:1.0 .
-```
-To run the game:
-```bash
 docker run --rm cursed-merchant:1.0 7 3 50 20 40 5
-```
-Kubernetes
-Kubernetes manages, and automatically schedules, containers to run
-applications.
-Within Kubernetes, the smallest unit for deployment is known as a
-Pod. For this project, each Pod hosts one merchant container.
-Docker Desktop Kubernetes (with kubeadm) was used along with our
-self-built Docker image (cursed-merchant:1.0) to run the project.
-FileFunction
-———————– ————————————————
-Job.yaml Run one maths analysis task
-ParallelJob.yaml Run three maths analysis tasks simultaneously
-CronJob.yaml Run maths analysis tasks every 5 minutes
-Check your Kubernetes cluster and then deploy:
-```bash
 docker run --rm -it --entrypoint ./merchant cursed-merchant:1.0
 ```
-Examine output data:
+
+## Website
+
+The HTML, CSS and JavaScript interface sends requests to a local Python server. The server runs the C program in Docker and returns JSON. Use both tags so the server and Kubernetes can find the same build.
+
 ```bash
-kubectl get nodes
-kubectl apply -f Job.yaml
-kubectl apply -f ParallelJob.yaml
-kubectl apply -f CronJob.yaml
+docker tag cursed-merchant:1.0 cursed-merchant:web
+python3 server.py
 ```
-To manually initiate the periodic maths analysis task:
+
+Open [the website](http://127.0.0.1:8080). Keep the server running for the website tests. Stop it with Ctrl+C afterwards.
+
+## Testing and automation
+
+Run these commands from the repository folder in a second Ubuntu terminal.
+
 ```bash
-kubectl get jobs
-kubectl get pods
-kubectl get cronjobs
+bash test.sh
+docker run --rm cursed-merchant:1.0 --test
+bash test-web.sh
+```
+
+- `test.sh` compiles the program and runs eight C tests and ten command-line checks, including invalid inputs. The Docker build runs the same script.
+- `--test` repeats the eight C checks inside the final image.
+- `test-web.sh` checks the page, assets, calculations, charm restrictions and error responses.
+- [GitHub Actions](https://github.com/ddarkai/The-Cursed-Merchant/actions) runs both workflows on pushes and pull requests. `ci.yml` verifies C and Docker results. `ci-website.yml` checks syntax, builds the web image and tests the running server.
+
+## Kubernetes
+
+Kubernetes schedules containers in Pods. A Job tracks successful completions. A CronJob creates Jobs on a schedule. These manifests use the local `cursed-merchant:1.0` image with `imagePullPolicy: Never`. Use the Docker Desktop kubeadm cluster and confirm the current context is `docker-desktop` before applying.
+
+```bash
+kubectl config current-context
+kubectl get nodes
+kubectl apply -f Job.yaml -f ParallelJob.yaml -f CronJob.yaml
+kubectl wait --for=condition=complete job/merchant-job job/merchant-parallel --timeout=120s
+kubectl get jobs,pods,cronjobs
 kubectl logs job/merchant-job
 kubectl logs -l job-name=merchant-parallel --prefix=true
 ```
-When you have finished with the project, delete the deployed items:
+
+Expect one completion for the original example and three for Round 4, with up to three Pods running at once. The CronJob runs Round 5 every five minutes. To test its template immediately, run the following once.
+
 ```bash
 kubectl create job merchant-manual --from=cronjob/merchant-cronjob
+kubectl wait --for=condition=complete job/merchant-manual --timeout=120s
 kubectl logs job/merchant-manual
 ```
-Web site
-The web site interacts with a Python back-end which runs the Dockerised
-C application. Results are passed back to the web site in JSON format.
-Build and start the web site server:
+
+The expected protected values are 50.90, 236.40 and 561.15 gold respectively. Remove the exercise resources when finished.
+
 ```bash
-kubectl delete cronjob merchant-cronjob
+kubectl delete cronjob merchant-cronjob --ignore-not-found
 kubectl delete job merchant-job merchant-parallel merchant-manual --ignore-not-found
 ```
-Then open http://127.0.0.1:8080 in a web browser.
-Both Calculator and Merchant modes are available via the web site.
-Audio can also be turned on via the audio option.
-Automated Tests
-Automated tests are used to check:
-Mathematical calculations
-Valid input
-Correct operation of containers
-Interactions between different elements within the system.
-TestCoverage
-———————– —————————————
-C unit testsEight maths-based tests
-test.shTen command line and input validation tests
-test-web.shCheck web site is operational and analyse web API
-responses
-Docker testsAutomated tests whilst building Docker images
-Execute automated C and Bash tests:
-```bash
-docker build -t cursed-merchant:web .
-python3 server.py
-```
-Execute container automated tests:
-```bash
-bash test.sh
-./merchant --test
-```
-Whilst the server is running, in another terminal window execute
-automated web site tests:
-```bash
-docker run --rm cursed-merchant:1.0 --test
-```
-```bash
-bash test-web.sh
-```
-GitHub Actions
-Continuous Integration automatically analyses code changes to detect
-any new issues.
-On pushing code and initiating pull requests two separate processes
-are run:
-ci.yml – builds the C application, runs automated tests and builds
-the Docker image. It also checks outputs from the maths analysis
-tool.
-ci-website.yml – checks web site files and ensures correct Python
-and JavaScript syntax. It then builds the Docker image and runs
-tests on the web server.
-Both of these processes can also be initiated manually.
-See GitHub Actions here:
-https://github.com/ddarkai/The-Cursed-Merchant/actions
 
 ## Credits
 
-Produced by Dion Steffens for Software Development and Operation.
-
-During development AI was used to help generate code, identify and
-explain issues and design both the web site and graphics.
-
-‘Defeat’ audio –
-[@soundeffectsonabudget](https://www.tiktok.com/@soundeffectsonabudget/video/7640064283593690382)
-
-![screenshot of actual Cursed Merchant website](image.png)
+Dion Steffens · Software Development and Operation. AI assisted with code generation, debugging, explanations, website design and artwork. Defeat audio by [@soundeffectsonabudget](https://www.tiktok.com/@soundeffectsonabudget/video/7640064283593690382).
+![Screenshot of the wesbite that was built](<Screenshot 2026-12-17 205555.png>)
