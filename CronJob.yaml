@@ -1,0 +1,47 @@
+# Automatically calculate the final round's risk
+apiVersion: batch/v1
+kind: CronJob
+
+metadata:
+  name: merchant-cronjob
+
+spec:
+  # Execute every five minutes
+  schedule: "*/5 * * * *"
+
+  # Prevent overlapping scheduled executions
+  concurrencyPolicy: Forbid
+
+  # Keep a limited history of completed Jobs
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 2
+
+  # Define the Job created by the schedule
+  jobTemplate:
+    spec:
+
+      # Retry failed calculations
+      backoffLimit: 2
+
+      template:
+        spec:
+          containers:
+            - name: merchant
+
+              # Use our local Docker image
+              image: cursed-merchant:1.0
+              imagePullPolicy: Never
+
+              # Round 5: The Final Curse
+              args: ["15", "85", "420", "1500", "80", "15"]
+
+              # Control resource consumption
+              resources:
+                requests:
+                  memory: "16Mi"
+                  cpu: "10m"
+                limits:
+                  memory: "64Mi"
+                  cpu: "100m"
+
+          restartPolicy: Never
