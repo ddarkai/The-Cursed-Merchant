@@ -1,0 +1,74 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#efd197;--line:#8c683a;--air:transparent}
+body{margin:0;background:#0d0d0e;color:#fff0d4;font:17px Georgia,serif;text-align:center}
+[hidden]{display:none!important}
+header,nav,.actions,.odds,.values,#cards{display:flex;align-items:center;justify-content:center}
+header{height:68px;padding:0 4vw;justify-content:space-between;border-bottom:1px solid #73552f;background:#0c1010;position:relative;z-index:1}
+.brand{font-size:clamp(18px,2vw,26px);color:var(--gold);font-variant:small-caps;letter-spacing:1px}
+.brand span{margin-right:8px}
+nav{gap:20px;position:absolute;left:50%;transform:translateX(-50%)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:linear-gradient(#2c2319,#181512);color:var(--gold);border:1px solid var(--line);border-radius:5px;padding:12px 22px;transition:.22s}
+button:hover:not(:disabled),button:focus-visible,button[aria-pressed=true]{color:#fff3ce;border-color:#ffe0a2;box-shadow:0 0 18px #ee9b3633}
+button:disabled{cursor:default;opacity:.62}
+nav button,#sound{padding:10px 4px;background:none;border:0;color:#cbba9e;font-size:16px}
+nav button{height:67px;border-bottom:2px solid transparent;border-radius:0}
+nav button[aria-pressed=true]{box-shadow:none;border-color:#f8bf6c}
+#game{position:relative;isolation:isolate}
+.art{position:absolute;inset:0 0 auto;height:clamp(580px,78vh,820px);z-index:-1;background:linear-gradient(transparent 25%,#0b070636 46%,#0d0d0e 99%),linear-gradient(var(--air),transparent),url(tavern.png) center top / cover no-repeat;background-size:100% 100%,100% 100%,max(100%,1030px) auto}
+.hero{height:clamp(190px,18vw,340px);display:flex;justify-content:space-between;padding:3vw 5vw 0;align-items:flex-start}
+.plaque{background:#090c0ee8;border:1px solid var(--line);min-width:132px;padding:12px 20px;box-shadow:0 6px 25px #0009;outline:1px solid #77583266;outline-offset:-5px}
+small,.chapter,#message{font:600 11px/1.5 system-ui;letter-spacing:2.2px;text-transform:uppercase;color:var(--gold)}
+strong{display:block;color:#ffcf74;font-size:28px;margin-top:3px}
+.table{background:radial-gradient(ellipse at 50% 25%,#070909d9,transparent 65%);text-shadow:0 2px 6px #000,0 0 12px #000}
+.chapter:before,.chapter:after{content:"";display:inline-block;width:56px;height:1px;vertical-align:middle;margin:0 14px;background:linear-gradient(90deg,transparent,#d3ac69)}
+.chapter:after{transform:rotate(180deg)}
+h1{font-size:clamp(36px,4vw,60px);font-weight:400;margin:3px 0 8px;line-height:1.04}
+p{margin:10px auto 16px;line-height:1.45}
+#speech{font-size:clamp(16px,1.5vw,21px);font-style:italic;max-width:640px;padding:0 12px}
+#cards{gap:clamp(12px,2.1vw,36px);padding:10px 0 20px;perspective:1000px}
+.card{width:clamp(88px, min(15vw,19vh),178px);aspect-ratio:160/246;position:relative;transform-style:preserve-3d;transition:transform .55s;box-shadow:0 10px 18px #000b;border:0;padding:0;background:none;border-radius:10px}
+.card:first-child{rotate:-7deg;translate:0 9px}
+.card:last-child{rotate:7deg;translate:0 9px}
+.card:not(:disabled):hover,.card:focus-visible{transform:translateY(-13px);box-shadow:0 0 24px #ffcb7299}
+.card span{position:absolute;inset:0;backface-visibility:hidden;border-radius:6%;background:url(back.svg) center/100% 100%}
+.card .face{transform:rotateY(180deg);display:grid;place-content:center;background:radial-gradient(#925128,#261307);border:3px double #f2c578;outline:1px solid #edc67b;outline-offset:-10px;color:#ffe0a0;font-size:clamp(15px,2vw,24px)}
+.face b{font-size:clamp(35px,5vw,74px)}
+.card.lost .face{background:radial-gradient(#92272d,#230813);color:#ffc4b6}
+.card.flipped{transform:rotateY(180deg);opacity:1}
+#message{margin:8px auto 14px;letter-spacing:1.7px}
+.actions{gap:12px}
+#charm[aria-pressed=true],#next,button[type=submit]{background:linear-gradient(#f4d493,#c68c45);color:#241508;border-color:#ffdc91}
+#hint{font:13px/1.5 system-ui;color:#d0c3b0;margin:12px auto;padding:0 14px}
+#ledger,#calculator{margin:24px auto 38px;width:min(92%,660px);padding:24px 32px;background:linear-gradient(110deg,#161c1d,#121516);border:1px solid #614a30;outline:1px solid #52402b;outline-offset:-6px}
+.odds,.values{justify-content:space-between}
+.odds{color:#91d8c8;font-size:16px}
+#loss,#error{color:#ffac98}
+.track{height:6px;border-radius:4px;background:#a54942;overflow:hidden;margin:10px 0 20px}
+#bar{height:100%;background:#74c6af;transition:width .5s}
+.values{margin-top:16px;color:#d1c7b5}
+.values div{width:33%}
+.values div+div{border-left:1px solid #614a30}
+.values b{display:block;margin-top:6px;color:#fff1cf;font-size:clamp(16px,2.3vw,26px);font-weight:400;overflow-wrap:anywhere}
+#advice{color:var(--gold);margin:18px 0 0;font-style:italic}
+#calculator{margin-bottom:0}
+form{display:grid;grid-template-columns:1fr 1fr;gap:15px;text-align:left}
+label{color:#dfcaac;font-size:16px}
+input{display:block;background:#0b0e0e;border:1px solid #796038;color:white;margin-top:6px;padding:10px;width:100%;border-radius:4px}
+#error{padding:10px}
+#error:empty{display:none}
+@media(max-width:850px){
+header{height:96px;align-items:flex-start;padding-top:12px}
+nav{bottom:0}nav button{height:44px}
+#sound{padding:2px;font-size:14px}
+.plaque{min-width:0;padding:9px 13px}
+strong{font-size:21px}small{font-size:10px;letter-spacing:1px}
+.hero{padding:16px 3vw 0;height:200px}
+.art{background-size:100% 100%,100% 100%,1040px auto}
+#cards{gap:4vw}
+.card{width:min(25vw,138px)}
+#ledger,#calculator{padding:20px 14px}
+button{font-size:15px;padding:12px}
+#message{font-size:10px;letter-spacing:1px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Cursed Merchant</title>
+<link rel="icon" href="back.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="script.js"></script>
+</head>
+<body>
+<header>
+<div class="brand"><span>✦</span> The Cursed Merchant</div>
+<nav><button id="gameTab" aria-pressed="true">Merchant</button><button id="calcTab" aria-pressed="false">Calculator</button></nav>
+<button id="sound" aria-pressed="false">♫ Sound off</button>
+</header>
+<main>
+<section id="game">
+<div class="art"></div>
+<div class="hero">
+<div class="plaque"><small>Your purse</small><strong>◈ <span id="gold">50</span></strong></div>
+<div class="plaque right"><small>Reward</small><strong id="reward">+10</strong></div>
+</div>
+<div class="table">
+<div class="chapter" id="round">Round I of V</div>
+<h1 id="name">The Gift</h1>
+<p id="speech">“The first one’s a gift. Go on, take it.”</p>
+<div id="cards" aria-label="Three cards with the same odds"></div>
+<div id="message" role="status">Preparing the deck…</div>
+<div class="actions">
+<button id="charm" aria-pressed="false">✧ Arm charm · 15 gold</button>
+<button id="leave">Walk away</button>
+<button id="next" hidden>Continue</button>
+</div>
+<div id="hint">One use only. Protects 80% of your remaining gold for one draw.</div>
+</div>
+</section>
+<section id="calculator" hidden>
+<small>Merchant’s ledger</small><h1>Weigh the odds</h1>
+<p>Compare three choices for a single draw. Use whole numbers.</p>
+<form id="form">
+<label>Gold cards<input required type="number" min="0" max="1000000" value="7"></label>
+<label>Cursed cards<input required type="number" min="0" max="1000000" value="3"></label>
+<label>Current gold<input required type="number" min="0" max="1000000" value="50"></label>
+<label>Reward<input required type="number" min="0" max="1000000" value="20"></label>
+<label>Protection (%)<input required type="number" min="0" max="100" value="40"></label>
+<label>Charm price<input required type="number" min="0" max="1000000" value="5"></label>
+<button type="submit">Calculate my odds</button><button type="reset">Reset</button>
+</form>
+</section>
+<div id="error" role="alert"></div>
+<section id="ledger" hidden aria-live="polite">
+<div class="odds"><span id="win"></span><span id="loss"></span></div>
+<div class="track"><div id="bar"></div></div>
+<small>Expected gold · this draw</small>
+<div class="values"><div>Leave<b id="safe"></b></div><div>Draw<b id="normal"></b></div><div>Charm<b id="protected"></b></div></div>
+<p id="advice"></p>
+</section>
+</main>
+</body></html>

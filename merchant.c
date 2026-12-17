@@ -45,25 +45,16 @@ int check(const char *name, double actual, double expected) {
 
 int runTests(void) {
     int failures = 0;
-
     failures += check("Normal draw", expectedGold(0.7, 50, 20, 0, 0), 49);
-
     failures += check("Cheap charm", expectedGold(0.7, 50, 20, 40, 5), 50.90);
-    
     failures += check("Expensive charm", expectedGold(0.7, 50, 20, 40, 10), 46.80);
-    
     failures += check("Guaranteed win", expectedGold(1, 50, 10, 0, 0), 60);
-    
     failures += check("Unprotected curse", expectedGold(0, 50, 10, 0, 0), 0);
-    
     failures += check("Protected curse", expectedGold(0, 60, 30, 80, 15), 36);
-    
     failures += check("Full protection", expectedGold(0, 50, 20, 100, 5), 45);
-    
     failures += check("Round four", expectedGold(0.4, 170, 250, 80, 15), 236.40);
 
     printf("C tests: %d of 8 passed\n", 8 - failures);
-    
     return failures != 0;
 }
 
@@ -125,10 +116,77 @@ int calculatorMode(char **args) {
     return 0;
 }
 
+static const int goldCards[5] = {100, 85, 65, 40, 15};
+static const int cursedCards[5] = {0, 15, 35, 60, 85};
+static const int rewards[5] = {10, 30, 80, 250, 1500};
+
+// Browser requests use JSON output. History records previous wins:
+// n = normal draw, c = charm. A dash means no previous wins.
+static int webMode(int argc, char **argv) {
+    int a, b, gold, reward, protection, price, available = 1;
+    int round = -1, action = 0;
+    if (argc == 9 && strcmp(argv[2], "calc") == 0) {
+        int v[6];
+        for (int i = 0; i < 6; i++) {
+            v[i] = readNumber(argv[i + 3], "");
+            if (v[i] < 0) return 1;
+        }
+        a = v[0]; b = v[1]; gold = v[2];
+        reward = v[3]; protection = v[4]; price = v[5];
+        if (a + b == 0 || protection > 100) return 1;
+    } else if (argc == 5 && strcmp(argv[2], "play") == 0) {
+        const char *history = strcmp(argv[3], "-") == 0 ? "" : argv[3];
+        round = (int)strlen(history);
+        if (round > 4) return 1;
+        gold = 50; protection = 80; price = 15;
+        for (int i = 0; i < round; i++) {
+            if (history[i] == 'c' && available) {
+                gold -= price;
+                available = 0;
+            } else if (history[i] != 'n') return 1;
+            gold += rewards[i];
+        }
+        a = goldCards[round]; b = cursedCards[round];
+        reward = rewards[round];
+        action = readNumber(argv[4], "");
+        // 0 preview, 1 draw, 2 protected draw, 3 leave
+        if (action < 0 || action > 3 || (action == 2 && !available)) return 1;
+    } else return 1;
+
+    double win = (double)a / (a + b);
+    double normal = expectedGold(win, gold, reward, 0, 0);
+    int canBuy = available && gold >= price;
+    double charm = canBuy ? expectedGold(win, gold, reward, protection, price) : -1;
+    const char *advice = charm > gold && charm > normal ? "Charm" :
+                         normal > gold ? "Draw" : "Leave";
+    double balance = gold;
+    const char *outcome = "offer";
+    if (action == 3) outcome = "leave";
+    if (action == 1 || action == 2) {
+        // Fresh entropy for each short-lived Linux container.
+        unsigned char roll;
+        FILE *rng = fopen("/dev/urandom", "rb");
+        if (!rng) return 2;
+        do {
+            if (fread(&roll, 1, 1, rng) != 1) { fclose(rng); return 2; }
+        } while (roll >= 200); // two equally likely bytes per position
+        fclose(rng);
+        if (action == 2) balance -= price;
+        if (roll % 100 < a) {
+            balance += reward;
+            outcome = round == 4 ? "victory" : "gold";
+        } else {
+            balance = action == 2 ? balance * protection / 100.0 : 0;
+            outcome = "curse";
+        }
+    }
+    printf("{\"gold\":%d,\"reward\":%d,\"win\":%.6f,\"normal\":%.2f,"
+           "\"charm\":%.2f,\"advice\":\"%s\",\"outcome\":\"%s\",\"balance\":%.2f}\n",
+           gold, reward, 100 * win, normal, charm, advice, outcome, balance);
+    return 0;
+}
+
 void merchantMode(void) {
-    int goldCards[5] = {100, 85, 65, 40, 15};
-    int cursedCards[5] = {0, 15, 35, 60, 85};
-    double rewards[5] = {10, 30, 80, 250, 1500};
     const char *dialogues[5] = {
         "The first one's a gift. Go on, take it. It's a sign of our friendship.",
         "Told you, didn't I? Shall we continue? Who knows, you might get lucky again.",
@@ -145,7 +203,7 @@ void merchantMode(void) {
     for (int i = 0; i < 5; i++) {
         printf("\n----- ROUND %d -----\n", i + 1);
         printf("Merchant: \"%s\"\n\n", dialogues[i]);
-        printf("Current gold: %.2f | Reward: %.2f\n", gold, rewards[i]);
+        printf("Current gold: %.2f | Reward: %.2f\n", gold, (double)rewards[i]);
 
         showAdvice(goldCards[i], cursedCards[i], gold, rewards[i],
                    protection, price, available);
@@ -181,7 +239,7 @@ void merchantMode(void) {
         if (draw < goldCards[i]) {
             gold += rewards[i];
             puts("You drew a GOLDEN CARD!");
-            printf("You won %.2f gold! Total gold: %.2f\n", rewards[i], gold);
+            printf("You won %.2f gold! Total gold: %.2f\n", (double)rewards[i], gold);
         } else {
             puts("You drew a CURSED CARD!");
             if (active) {
@@ -203,6 +261,7 @@ void merchantMode(void) {
 }
 
 int main(int argc, char *argv[]) {
+    if (argc > 1 && strcmp(argv[1], "--web") == 0) return webMode(argc, argv);
     if (argc == 2 && strcmp(argv[1], "--test") == 0) return runTests();
     if (argc == 7) return calculatorMode(argv + 1);
 
