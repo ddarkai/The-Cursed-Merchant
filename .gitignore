@@ -1,0 +1,14 @@
+# Compiled C program
+merchant
+
+# Compiled files
+*.exe
+*.o
+*.out
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Editor settings
+.vscode/
