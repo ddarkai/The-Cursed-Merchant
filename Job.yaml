@@ -1,0 +1,42 @@
+# Kubernetes Job for a single merchant calculation
+apiVersion: batch/v1
+kind: Job
+
+metadata:
+  name: merchant-job
+
+spec:
+  # Number of successful calculations required
+  completions: 1
+
+  # Number of Pods allowed to run simultaneously
+  parallelism: 1
+
+  # Maximum number of retries after failure
+  backoffLimit: 2
+
+  # Define the Pod that performs the calculation
+  template:
+    spec:
+      containers:
+        - name: merchant
+
+          # Use our locally built Docker image
+          image: cursed-merchant:1.0
+          imagePullPolicy: Never
+
+          # Gold cards, cursed cards, gold, reward,
+          # protection percentage and charm price
+          args: ["7", "3", "50", "20", "40", "5"]
+
+          # Specify container resource requirements
+          resources:
+            requests:
+              memory: "16Mi"
+              cpu: "10m"
+            limits:
+              memory: "64Mi"
+              cpu: "100m"
+
+      # Let the Job manage failed attempts
+      restartPolicy: Never
